@@ -1,0 +1,823 @@
+openapi: 3.0.1
+info:
+  title: Coverage_API
+  description: Información del prestador (incluye sucursales) y los acuerdos con estos.
+    Todo parametro de URL debe estar codificado ej. para el caracter '/' se debe enviar
+    '%2f'
+  version: V.1.0.2
+externalDocs:
+  description: Contiene la especificación funcional del servicio
+  url: https://srvvsvn.colsanitas.com/SFW-Servicios_Capa_Interoperabilidad/CoverageAPI/trunk/ApiManager/docs/Keralty_ARQ_Formato_DefinicionServicio.docx
+servers:
+- url: https://virtserver.swaggerhub.com/Keralty1/coverage-api/V.1.0.2
+tags:
+- name: header
+- name: request
+paths:
+  /coverageHeader:
+    post:
+      tags:
+      - header
+      summary: Consulta los datos de la cobertura (solo los datos del encabezado)
+      description: "Permite consultar el estado de la cobertura de un paciente en\
+        \ particular o del grupo familiar. ,  se utiliza los parámetros subject.identifier(Key\
+        \ = NUMERO_IDENTIFICACION como obligatorio y TIPO_IDENTIFICACION como opcional)\
+        \ adicional es posible consultar por coverage.insurancePlan.identifier (Key\
+        \ = CODIGO_PRODUCTO)  y coverage.contract.identifier (Keys = PLAN,CONTRATO,\
+        \ FAMILIA). El argumento swFamily permite consultar todos los pacientes de\
+        \ los contratos cuando este se encuentra en valor 'true', el tag patient permite\
+        \ realizar un filtro a los pacientes por edad y parentesco al cotizante o\
+        \ titular de la familia. El atributo lastValid retorna el o los ultimos contratos\
+        \ vigentes a la fecha."
+      operationId: consultarEncabezadoCovertura
+      parameters:
+      - name: idPeticion
+        in: header
+        description: Identificador único de la petición
+        schema:
+          type: string
+      - name: codAplicacion
+        in: header
+        description: Código de la aplicación que dispara la petición
+        required: true
+        schema:
+          type: string
+      - name: idTerminal
+        in: header
+        description: IP desde donde se origina la petición
+        schema:
+          type: string
+      - name: usuario
+        in: header
+        description: Usuario de sesión que dispara la petición
+        schema:
+          type: string
+      - name: fechaPeticion
+        in: header
+        description: Fecha del sistema
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: funcionNegocio
+        in: header
+        description: Función de negocio donde se esta haciendo uso del servicio
+        required: true
+        schema:
+          type: string
+      requestBody:
+        description: Datos para realizar la consulta
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoverageHeaderRequest'
+        required: true
+      responses:
+        "200":
+          description: Consulta exitosa
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CoverageHeaderResponse'
+        "204":
+          description: Sin contenido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Recurso no existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "406":
+          description: Request no aceptado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Errores internos del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-codegen-request-body-name: coverageHeaderRequest
+  /coverageRequest:
+    post:
+      tags:
+      - request
+      summary: Capacidad donde se pueden consultar los datos de la cobertura prestación
+        - prestador para un paciente
+      description: La busqueda puede ser por sucursal o por tipo y numero de identificación
+        del prestador
+      operationId: contactInformationPractitioner
+      parameters:
+      - name: idPeticion
+        in: header
+        description: Identificador único de la petición
+        schema:
+          type: string
+      - name: codAplicacion
+        in: header
+        description: Código de la aplicación que dispara la petición
+        required: true
+        schema:
+          type: string
+      - name: idTerminal
+        in: header
+        description: IP desde donde se origina la petición
+        schema:
+          type: string
+      - name: usuario
+        in: header
+        description: Usuario de sesión que dispara la petición
+        schema:
+          type: string
+      - name: fechaPeticion
+        in: header
+        description: Fecha del sistema
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: funcionNegocio
+        in: header
+        description: Función de negocio donde se esta haciendo uso del servicio
+        required: true
+        schema:
+          type: string
+      - name: tipoConsulta
+        in: header
+        description: Codigo de consulta por la cual se va a realizar la busqueda
+        required: true
+        schema:
+          type: string
+      requestBody:
+        description: Datos para realizar la consulta
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestCoverageEligibilityRequest'
+        required: true
+      responses:
+        "200":
+          description: Consulta exitosa
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResponseCoverageEligibilityRequest'
+        "204":
+          description: Sin contenido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Recurso no existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "406":
+          description: Request no aceptado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Errores internos del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-codegen-request-body-name: coverageRequest
+components:
+  schemas:
+    CoverageHeaderRequest:
+      type: object
+      properties:
+        patient:
+          $ref: '#/components/schemas/CoverageHeaderRequest_patient'
+        coverage:
+          $ref: '#/components/schemas/CoverageHeaderRequest_coverage'
+        swFamily:
+          type: boolean
+          description: Indica si en los campos de respuesta debe traer los pacientes
+            del contrato
+          example: true
+        lastValid:
+          type: boolean
+          description: Indica si debe traer solamente el ultimo o ultimos contratos
+            vigentes a la fecha de la consulta por producto plan
+          example: true
+        date:
+          type: string
+          description: Fecha de prestación del servicio
+          format: date-time
+      description: Objecto con parametros para realizar la solicitud
+    CoverageHeaderResponse:
+      required:
+      - coverage
+      type: object
+      properties:
+        insurancePlan:
+          $ref: '#/components/schemas/InsurancePlan'
+        contract:
+          $ref: '#/components/schemas/Contract'
+        coverage:
+          type: array
+          description: Datos de la cobertura
+          items:
+            $ref: '#/components/schemas/CoverageHeaderResponse_coverage'
+      description: Objeto que contiene los datos del encabezado de la cobertura
+    RequestCoverageEligibilityRequest:
+      required:
+      - coverage
+      - patient
+      - procedure
+      type: object
+      properties:
+        patient:
+          $ref: '#/components/schemas/RequestCoverageEligibilityRequest_patient'
+        coverage:
+          $ref: '#/components/schemas/CoverageHeaderRequest_coverage'
+        procedure:
+          type: array
+          description: Datos de las prestaciones a consultar
+          items:
+            $ref: '#/components/schemas/ProcedureRequest'
+        practitioner:
+          maxItems: 2
+          minItems: 1
+          type: array
+          description: Datos de los prestadores
+          items:
+            $ref: '#/components/schemas/PractitionerRequest'
+        date:
+          type: string
+          description: "Fecha de la cual se va a consultar el estado habilitado del\
+            \ usuario, si se desea"
+          format: date-time
+      description: Objecto con parametros para realizar la solicitud
+    ResponseCoverageEligibilityRequest:
+      required:
+      - insurance
+      - item
+      - patient
+      type: object
+      properties:
+        patient:
+          $ref: '#/components/schemas/Patient'
+        insurance:
+          $ref: '#/components/schemas/ResponseCoverageEligibilityRequest_insurance'
+        status:
+          type: string
+          description: Estado de la cobertura para los items
+          example: HABILITADO
+          enum:
+          - HABILITADO
+          - NO HABILITADO
+        item:
+          type: array
+          description: Datos de la cobertura al momento de hacer una solicitud
+          items:
+            $ref: '#/components/schemas/Item'
+      description: "Objeto que contiene los datos de cobertura al momento de hacer\
+        \ la solicitud del servicio, cuando sea mas de una prestación debe ser obligatorio\
+        \ el envio del tipo de atención, El servicio debe hacer la agrupación por\
+        \ el estado habilitado"
+    ProcedureRequest:
+      required:
+      - identifier
+      type: object
+      properties:
+        identifier:
+          type: array
+          description: "Identifica codigos de la prestacion,  Para las llaves se deben\
+            \ usar las parametricas de llaves 'Procedure':"
+          example:
+          - type: CODIGO_BH
+            value: "123456"
+          items:
+            $ref: '#/components/schemas/Identifier'
+        encounter:
+          $ref: '#/components/schemas/ProcedureRequest_encounter'
+        quantity:
+          type: number
+          description: "Cantidad de la prestación, no es obligatorio, por defecto\
+            \ es 1"
+          example: 1.0
+      description: Prestaciones a validar el estado habilitado
+    PractitionerRequest:
+      type: object
+      properties:
+        identifier:
+          type: array
+          description: "Identifica los tipos y números de identificación y codigo\
+            \ de sucursal de los prestadores. \n Para las llaves se deben usar las\
+            \ parametricas de llaves 'Practitioner'. \n Para los valores en la llave\
+            \ 'TIPO_IDENTIFICACION' responde el codigo legal de la parametrica de\
+            \ BH 'TipoIdentificacion'"
+          example:
+          - type: TIPO_IDENTIFICACION
+            value: CC
+          - type: NUMERO_IDENTIFICACION
+            value: "123456"
+          - type: SUCURSAL
+            value: "1234"
+          items:
+            $ref: '#/components/schemas/Identifier'
+        role:
+          type: string
+          description: "Rol del prestador en la atencion, como minimo siempre debe\
+            \ estar el rol PRACTICANTE"
+          example: REMITENTE
+          enum:
+          - REMITENTE
+          - PRACTICANTE
+      description: Prestadores remitentes y practicantes
+    Identifier:
+      required:
+      - type
+      - value
+      type: object
+      properties:
+        type:
+          maxLength: 200
+          type: string
+          description: Elemento que define el valor
+        value:
+          maxLength: 60
+          type: string
+          description: El valor del identificador
+      description: Objeto identificador de una entidad
+    InsurancePlan:
+      required:
+      - identifier
+      type: object
+      properties:
+        identifier:
+          type: array
+          description: "Datos de la aseguradora. Para las llaves se deben usar las\
+            \ parametricas de llaves 'InsurancePlan': CODIGO_PRODUCTO y  NOMBRE_PRODUCTO.\
+            \ \n Para los valores estan dados por la parametrica 'Producto'"
+          example:
+          - type: CODIGO_PRODUCTO
+            value: "30"
+          - type: NOMBRE_PRODUCTO
+            value: EPS
+          items:
+            $ref: '#/components/schemas/Identifier'
+      description: Objeto que contiene los datos de la aseguradora
+    Contract:
+      required:
+      - identifier
+      type: object
+      properties:
+        identifier:
+          type: array
+          description: Identifica codigos que identifica el contrato.Para las llaves
+            se deben usar las parametricas de llaves 'Contract' en donde los valores
+            la llave 'PLAN' y NOMBRE_PLAN esta dada por la parametrica 'Plan'.
+          example:
+          - type: PLAN
+            value: "10"
+          - type: CONTRATO
+            value: "123"
+          - type: FAMILIA
+            value: "1"
+          - type: NOMBRE_PLAN
+            value: "10"
+          items:
+            $ref: '#/components/schemas/Identifier'
+      description: Objeto que contiene los datos del contrato del usuario
+    Period:
+      type: object
+      properties:
+        start:
+          type: string
+          description: Fecha inicio
+          format: date-time
+        end:
+          type: string
+          description: Fecha fin
+          format: date-time
+    Patient:
+      required:
+      - firstFamily
+      - firstName
+      type: object
+      properties:
+        identifier:
+          type: array
+          description: "Identifica los tipos y números de identificación. \n Para\
+            \ las llaves se deben usar las parametricas de llaves 'Patient'. \n Para\
+            \ los valores en la llave 'TIPO_IDENTIFICACION' responde el codigo legal\
+            \ de la parametrica de BH 'TipoIdentificacion'"
+          example:
+          - type: TIPO_IDENTIFICACION
+            value: CC
+          - type: NUMERO_IDENTIFICACION
+            value: "123456"
+          - type: NUM_USR
+            value: "1"
+          items:
+            $ref: '#/components/schemas/Identifier'
+        name:
+          type: string
+          description: Contiene el nombre completo del paciente
+          example: Maria Paula Perez Diaz
+        firstName:
+          maxLength: 200
+          type: string
+          description: Primer Nombre
+          example: Maria
+        secondName:
+          maxLength: 200
+          type: string
+          description: Segundo Nombre
+          example: Paula
+        firstFamily:
+          maxLength: 200
+          type: string
+          description: Primer Apellido
+          example: Perez
+        secondFamily:
+          maxLength: 200
+          type: string
+          description: Segundo Apellido
+          example: Diaz
+      description: Objeto que contiene los datos de contacto de una persona
+    BeneficiaryPatient:
+      allOf:
+      - $ref: '#/components/schemas/Patient'
+      - type: object
+        properties:
+          extension:
+            type: array
+            description: Extensiones FHIR asociadas al beneficiario
+            items:
+              $ref: '#/components/schemas/BeneficiaryPatient_extension'
+    Item:
+      type: object
+      properties:
+        productOrService:
+          $ref: '#/components/schemas/ProcedureResponse'
+        quantity:
+          type: number
+          description: Indica la cantidad maxima de la prestación
+          example: 1.0
+        detail:
+          type: array
+          description: Datos adicionales del item
+          items:
+            $ref: '#/components/schemas/DetailItem'
+        costToBeneficiary:
+          $ref: '#/components/schemas/Item_costToBeneficiary'
+      description: Item evaluado para la cobertura
+    ProcedureResponse:
+      required:
+      - identifier
+      type: object
+      properties:
+        identifier:
+          type: array
+          description: "Identifica codigos de la prestacion,  Para las llaves se deben\
+            \ usar las parametricas de llaves 'Procedure':"
+          example:
+          - type: CODIGO_BH
+            value: "123456"
+          - type: NOMBRE_BH
+            value: APENDICECTOMIA
+          items:
+            $ref: '#/components/schemas/Identifier'
+        usedCode:
+          type: array
+          description: "atributos adicionales de la prestaciones, - A: Anestesia -\
+            \ B: Bilateral - C: Compartivo - S: Sedación - N: Contraste"
+          example:
+          - code: A
+            description: ANESTESIA
+          - code: "N"
+            description: CONTRASTE
+          items:
+            $ref: '#/components/schemas/Codeable'
+        encounter:
+          $ref: '#/components/schemas/ProcedureResponse_encounter'
+        category:
+          $ref: '#/components/schemas/Category'
+        authorizationRequired:
+          type: boolean
+          description: Indica si la prestación requiere autorización
+          example: true
+        period:
+          $ref: '#/components/schemas/Period'
+        outCoverage:
+          type: boolean
+          description: "Indicador de no pos, Cuando el indicador viene en True la\
+            \ prestación es No PBS"
+          example: false
+      description: Prestaciones a validar el estado habilitado
+    Category:
+      type: object
+      properties:
+        code:
+          type: number
+          description: Codigo del servicio
+          example: 37.0
+        desc:
+          type: string
+          description: Nombre del servicio
+          example: MEDICAMENTOS
+    DetailItem:
+      type: object
+      properties:
+        reason:
+          type: array
+          description: Descripción del motivo del cubrimiento de la cobertura
+          example:
+          - Codigo de la descripción del cubrimiento de la cobertura
+          items:
+            type: string
+    Error:
+      required:
+      - code
+      - value
+      type: object
+      properties:
+        code:
+          type: string
+          description: Codigo del error funcional
+          example: CONPRO001
+        value:
+          type: string
+          description: Descripción del error funcional
+          example: "No Existe el prestador consultado con los siguientes datos: (colocar\
+            \ lo parametros de busqueda)"
+    Codeable:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Codigo del objeto
+        value:
+          type: string
+          description: Nombre del objeto
+          default: "null"
+        description:
+          type: string
+          description: Descripción del objeto
+          default: "null"
+        name:
+          type: string
+          description: Nombre del objeto
+          default: "null"
+      description: Objeto que contiene los objetos parametricas
+    CoverageHeaderRequest_patient:
+      type: object
+      properties:
+        identifier:
+          type: array
+          description: Identifica los tipos y números de identificación
+          example:
+          - type: TIPO_IDENTIFICACION
+            value: CC
+          - type: NUMERO_IDENTIFICACION
+            value: "123456"
+          items:
+            $ref: '#/components/schemas/Identifier'
+        minAge:
+          type: number
+          description: "Edad minima de la persona en años, solo aplica cuando el swFamily\
+            \ se encuentra en true"
+          example: 0.0
+        maxAge:
+          type: number
+          description: "Edad maxima de la persona en años, solo aplica cuando el swFamily\
+            \ se encuentra en true"
+          example: 18.0
+        relationship:
+          type: number
+          description: "Codigo del parentesco de la persona, los valores de domino\
+            \ estan dado por la parametrica 'Parentesco' (codigoLegal), solo aplica\
+            \ cuando el swFamily se encuentra en true "
+          example: 1.0
+      description: Filtro de pacientes
+    CoverageHeaderRequest_coverage_insurancePlan:
+      type: object
+      properties:
+        type:
+          maxLength: 200
+          type: string
+          description: Elemento que define el valor
+          example: CODIGO_PRODUCTO
+        value:
+          maxLength: 60
+          type: string
+          description: El valor del identificador
+          example: "30"
+      description: "Datos de la aseguradora. Para las llaves se deben usar las parametricas\
+        \ de llaves 'InsurancePlan' (CODIGO_PRODUCTO). \n Para los valores estan dados\
+        \ por la parametrica 'Producto'"
+    CoverageHeaderRequest_coverage:
+      type: object
+      properties:
+        insurancePlan:
+          $ref: '#/components/schemas/CoverageHeaderRequest_coverage_insurancePlan'
+        contract:
+          type: array
+          description: Identifica codigos que identifica el contrato. Para las llaves
+            se deben usar las parametricas de llaves 'Contract' en donde los valores
+            la llave 'PLAN' esta dada por la parametrica 'Plan'.
+          example:
+          - type: PLAN
+            value: "10"
+          - type: CONTRATO
+            value: "123"
+          - type: FAMILIA
+            value: "1"
+          items:
+            $ref: '#/components/schemas/Identifier'
+      description: Objeto que contiene los datos del contrato.
+    CoverageHeaderResponse_status_reason:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Codigo de la descripción del cubrimiento de la cobertura
+          example: HFIV
+        description:
+          type: string
+          description: descripción del cubrimiento de la cobertura
+          example: TIENE DERECHO A COBERTURA INTEGRAL
+      description: Descripción del cubrimiento de la cobertura
+    CoverageHeaderResponse_status_causal:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Codigo causal estado prestacion servicio
+          example: "10"
+        description:
+          type: string
+          description: descripción causal estado prestacion servicio
+          example: COBERTURA INTEGRAL
+      description: Descripción del cubrimiento de la cobertura
+    CoverageHeaderResponse_status:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Estado de la cobertura
+          example: HABILITADO
+          enum:
+          - HABILITADO
+          - NO HABILITADO
+        reason:
+          $ref: '#/components/schemas/CoverageHeaderResponse_status_reason'
+        causal:
+          $ref: '#/components/schemas/CoverageHeaderResponse_status_causal'
+      description: Contiene el estado del usuario en la cobertura
+    CoverageHeaderResponse_coverage:
+      type: object
+      properties:
+        beneficiary:
+          $ref: '#/components/schemas/BeneficiaryPatient'
+        period:
+          $ref: '#/components/schemas/Period'
+        deadline:
+          type: string
+          description: Fecha Fin Proteccion Laboral
+          format: date-time
+        status:
+          $ref: '#/components/schemas/CoverageHeaderResponse_status'
+        contractRelationship:
+          type: array
+          description: "Relacion con otros contratos, - UC: Usuario Compartido - PC:\
+            \ Plan Complementario"
+          example:
+          - code: UC
+          - description: USUARIO COMPARTIDO
+          - code: PC
+          - description: PLAN COMPLEMENTARIO
+          items:
+            $ref: '#/components/schemas/Codeable'
+    RequestCoverageEligibilityRequest_patient:
+      type: object
+      properties:
+        identifier:
+          type: array
+          description: Identifica los tipos y números de identificación
+          example:
+          - type: TIPO_IDENTIFICACION
+            value: CC
+          - type: NUMERO_IDENTIFICACION
+            value: "123456"
+          items:
+            $ref: '#/components/schemas/Identifier'
+      description: "Objeto que contiene los datos de identificación del paciente \n\
+        \ Para las llaves se deben usar las parametricas de llaves 'Patient'. \n Para\
+        \ los valores en la llave 'TIPO_IDENTIFICACION' responde el codigo legal de\
+        \ la parametrica de BH 'TipoIdentificacion'"
+    ResponseCoverageEligibilityRequest_insurance_coverage:
+      type: object
+      properties:
+        insurancePlan:
+          $ref: '#/components/schemas/InsurancePlan'
+        contract:
+          $ref: '#/components/schemas/Contract'
+      description: Información del contrato del paciente
+    ResponseCoverageEligibilityRequest_insurance:
+      type: object
+      properties:
+        coverage:
+          $ref: '#/components/schemas/ResponseCoverageEligibilityRequest_insurance_coverage'
+      description: Información del aseguramiento del paciente
+    ProcedureRequest_encounter_class:
+      type: object
+      properties:
+        code:
+          type: number
+          description: Codigo del tipo de atención
+          example: 1.0
+      description: Tipo de atencion
+    ProcedureRequest_encounter:
+      type: object
+      properties:
+        class:
+          $ref: '#/components/schemas/ProcedureRequest_encounter_class'
+      description: Contiene la información de la forma de atención a la prestación
+    BeneficiaryPatient_exclusionCause_coding:
+      type: object
+      properties:
+        system:
+          type: string
+          example: https://tu-dominio.com/fhir/CodeSystem/beneficiary-exclusion-cause
+        code:
+          type: string
+          example: "2112"
+        display:
+          type: string
+          example: SOLICITUD DEL CONTRATANTE
+    BeneficiaryPatient_exclusionCause:
+      type: object
+      properties:
+        coding:
+          type: array
+          items:
+            $ref: '#/components/schemas/BeneficiaryPatient_exclusionCause_coding'
+    BeneficiaryPatient_extension:
+      required:
+      - url
+      type: object
+      properties:
+        url:
+          type: string
+          example: https://tu-dominio.com/fhir/CodeSystem/beneficiary-exclusion-cause
+          enum:
+          - https://tu-dominio.com/fhir/CodeSystem/beneficiary-exclusion-cause
+        exclusionCause:
+          $ref: '#/components/schemas/BeneficiaryPatient_exclusionCause'
+    Item_costToBeneficiary:
+      type: object
+      properties:
+        type:
+          type: string
+          description: Tipo de recaudo
+          example: CUOTA MODERADORA
+          enum:
+          - CUOTA MODERADORA
+          - VALE ELECTRONICO
+          - COPAGO
+        valueQuantity:
+          type: number
+          description: "Cantidad de bonos, cuota moderadora o copago o porcentaje\
+            \ de iva a recaudar de acuerdo a las prestaciones o medicamentos"
+          example: 1.0
+      description: Indica si la prestación requiere pago
+    ProcedureResponse_encounter_class:
+      type: object
+      properties:
+        code:
+          type: number
+          description: Codigo del tipo de atención
+          example: 1.0
+        desc:
+          type: string
+          description: Nombre del tipo de atención
+          example: Ambulatorio
+      description: "Tipo de atencion, la parametrica a la que obedece los datos es\
+        \ 'TipoAtencion' de BH"
+    ProcedureResponse_encounter:
+      type: object
+      properties:
+        class:
+          $ref: '#/components/schemas/ProcedureResponse_encounter_class'
+      description: Contiene la información de la forma de atención a la prestación
+x-original-swagger-version: "2.0"
